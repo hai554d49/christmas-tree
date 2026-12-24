@@ -168,7 +168,7 @@ function draw(t){
 }
 /* ---------- nhạc YouTube (trình phát nhúng chính thức) ---------- */
 const $=id=>document.getElementById(id);
-let t=0,last=0,running=false,player=null,ready=false,silent=false,started=false,ended=false;
+let t=0,last=0,speed=1,running=false,player=null,ready=false,silent=false,started=false,ended=false;
 const label=()=>$("bp").textContent=running?"Tạm dừng":"Tiếp tục";
 function noMusic(){ // video không nhúng được / YouTube bị chặn: vẫn cho xem hoạt ảnh
   if(silent)return;silent=true;$("msg").hidden=false;
@@ -180,7 +180,8 @@ window.onYouTubeIframeAPIReady=()=>{player=new YT.Player("yt",{width:240,height:
   onError:noMusic,
   onStateChange:e=>{
     if(silent)return;
-    if(e.data===1){if(ended){t=0;ended=false}started=true;$("start").hidden=true;$("bar").hidden=false;running=true}
+    if(e.data===1){if(ended){t=0;ended=false}started=true;$("start").hidden=true;$("bar").hidden=false;running=true;
+      const d=player.getDuration();speed=d>0?max(1,21/d):1} // nhạc ngắn: chạy nhanh hơn cho kịp hiện hết chữ
     else if(e.data===0){running=false;ended=true;$("go").textContent="↻ Xem lại";$("start").hidden=false}
     else running=false;
     label();
@@ -195,7 +196,7 @@ function restart(){if(!started||ended)return begin();t=0;if(silent){running=true
 $("go").onclick=begin;$("bp").onclick=toggle;$("br").onclick=restart;$("bg").onclick=()=>{bloom=!bloom;draw(t)};
 addEventListener("keydown",e=>{if(e.target.tagName==="BUTTON"&&(e.code==="Space"||e.code==="Enter"))return;
   if(e.code==="Space"){e.preventDefault();toggle()}else if(e.code==="KeyR")restart();else if(e.code==="KeyG"){bloom=!bloom;draw(t)}});
-function loop(now){if(now-last>=30){if(running){t+=min((now-last)/1000,.1);draw(t)}last=now}requestAnimationFrame(loop)}
+function loop(now){if(now-last>=30){if(running){t+=min((now-last)/1000,.1)*speed;draw(t)}last=now}requestAnimationFrame(loop)}
 draw(18);requestAnimationFrame(loop);
 </script>
 </body>

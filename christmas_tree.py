@@ -45,6 +45,7 @@ T_LIGHTS = (9.6, 13.0)                     # 170 bóng đèn sáng dần
 T_GIFTS = (11.0, 13.6)                     # hộp quà rơi xuống
 T_STAR = 13.8                              # ngôi sao lóe sáng
 T_MSG = 14.8                               # dòng chữ
+T_FULL = 21.0                              # lúc cảnh đã hiện đầy đủ
 ROT_SPEED = 17.8                           # độ / giây
 N_LIGHTS = 170
 MESSAGE = "M E R R Y   C H R I S T M A S   2 0 2 6"
@@ -531,20 +532,21 @@ def find_music():
 
 
 def start_music():
-    """Phát nhạc nền; trả về True nếu nhạc đang chạy."""
+    """Phát nhạc nền; trả về độ dài nhạc (giây), hoặc 0 nếu không có nhạc."""
     path = find_music()
     if path is None:
         print("Không thấy file music.mp3 cạnh chương trình -> chạy không có nhạc.")
-        return False
+        return 0
     try:
         if not pygame.mixer.get_init():
             pygame.mixer.init()
+        length = pygame.mixer.Sound(path).get_length()
         pygame.mixer.music.load(path)
         pygame.mixer.music.play()
-        return True
+        return max(length, 0.1)
     except pygame.error as e:
         print("Không phát được nhạc:", e)
-        return False
+        return 0
 
 
 def main():
@@ -571,6 +573,7 @@ def main():
     clock = pygame.time.Clock()
     t, paused = 0.0, False
     music = start_music()
+    speed = max(1.0, T_FULL / music) if music else 1.0   # nhạc ngắn thì chạy nhanh hơn cho kịp hiện hết chữ
     while True:
         dt = clock.tick(30) / 1000.0
         for ev in pygame.event.get():
@@ -596,7 +599,7 @@ def main():
             pygame.quit()                              # hết nhạc -> dừng chương trình
             return
         if not paused:
-            t += min(dt, 0.1)
+            t += min(dt, 0.1) * speed
         char, col, inf = scene.frame(t)
         ren.draw(screen, char, col, inf, t, paused)
         pygame.display.flip()
