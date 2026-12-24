@@ -175,7 +175,7 @@ function noMusic(){ // video không nhúng được / YouTube bị chặn: vẫn
   $("msg").innerHTML=`Không phát được nhạc ở đây. <a href="https://www.youtube.com/watch?v=${VIDEO}" target="_blank" rel="noopener">Mở trên YouTube</a>`;
   if(started){running=true;label()}
 }
-window.onYouTubeIframeAPIReady=()=>{player=new YT.Player("yt",{width:240,height:200,videoId:VIDEO,playerVars:{playsinline:1,rel:0},events:{
+const events={
   onReady:()=>{ready=true;if(started&&!silent)player.playVideo()},
   onError:noMusic,
   onStateChange:e=>{
@@ -185,8 +185,20 @@ window.onYouTubeIframeAPIReady=()=>{player=new YT.Player("yt",{width:240,height:
     else if(e.data===0){running=false;ended=true;$("go").textContent="↻ Xem lại";$("start").hidden=false}
     else running=false;
     label();
-  }}})};
-const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";sc.onerror=noMusic;document.head.append(sc);
+  }};
+window.onYouTubeIframeAPIReady=()=>{player=new YT.Player("yt",{width:240,height:200,videoId:VIDEO,playerVars:{playsinline:1,rel:0},events})};
+function useYouTube(){const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";sc.onerror=noMusic;document.head.append(sc)}
+// Có music.mp3 cạnh index.html thì chỉ phát tiếng từ file đó; không có thì dùng trình phát YouTube.
+const au=new Audio();au.preload="metadata";
+au.onloadedmetadata=()=>{
+  player={playVideo:()=>au.play().catch(()=>{$("start").hidden=false}),pauseVideo:()=>au.pause(),seekTo:x=>{au.currentTime=x},getDuration:()=>au.duration};
+  au.onplaying=()=>events.onStateChange({data:1});
+  au.onpause=()=>{if(!au.ended)events.onStateChange({data:2})};
+  au.onended=()=>events.onStateChange({data:0});
+  events.onReady();
+};
+au.onerror=()=>{if(!player)useYouTube();else noMusic()};
+au.src="music.mp3";
 function begin(){started=true;$("start").hidden=true;$("bar").hidden=false;if(ended){t=0;ended=false}
   if(silent)running=true;else if(ready)player.playVideo();
   else setTimeout(()=>{if(!ready)noMusic()},8000);
